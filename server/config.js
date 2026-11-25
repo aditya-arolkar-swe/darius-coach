@@ -16,6 +16,9 @@ export const SUGGESTION_EFFORT = "low";
 /** Where fetched wiki data is saved so each champion is only downloaded once per patch. */
 export const CACHE_DIR = process.env.CACHE_DIR || fileURLToPath(new URL("../data/cache", import.meta.url));
 
+/** A top player's Darius guide, used as the coach's main strategy reference. Private: gitignored. */
+export const GUIDE_FILE = process.env.DARIUS_GUIDE_FILE || fileURLToPath(new URL("../data/darius-guide.md", import.meta.url));
+
 export const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 export const FETCH_TIMEOUT_MS = 15000;
 

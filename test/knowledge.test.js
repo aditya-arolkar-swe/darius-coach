@@ -56,8 +56,24 @@ test("playbook is formatted into the system prompt only when present", () => {
 
   const withKb = buildSystemPrompt({ opponent: "Garen", role: "top", dariusText: "", opponentText: "", playbook });
   assert.match(withKb, /<player_playbook>\n1\. Youmuu's core: Prefer Youmuu's\.\n<\/player_playbook>/);
-  assert.match(withKb, /following the player's playbook item preferences/);
+  assert.match(withKb, /the player's playbook item preferences/);
 
   const without = buildSystemPrompt({ opponent: "Garen", role: "top", dariusText: "", opponentText: "" });
   assert.doesNotMatch(without, /player_playbook/);
+});
+
+test("guide is the main strategy reference, with the playbook taking precedence", () => {
+  const guide = "Stridebreaker: I run in most cases when running Conqueror.";
+  const both = buildSystemPrompt({ opponent: "Garen", role: "top", dariusText: "", opponentText: "", guide, playbook: "1. Youmuu's core" });
+  assert.match(both, /<darius_guide>\nStridebreaker: I run in most cases when running Conqueror\.\n<\/darius_guide>/);
+  assert.match(both, /Apply its reasoning to Garen/);
+  assert.match(both, /follow the playbook/);
+  assert.match(both, /following the guide's itemization rules, and the player's playbook item preferences/);
+  assert.ok(both.indexOf("<darius_guide>") < both.indexOf("<player_playbook>"));
+
+  const guideOnly = buildSystemPrompt({ opponent: "Garen", role: "top", dariusText: "", opponentText: "", guide });
+  assert.doesNotMatch(guideOnly, /follow the playbook/);
+
+  const none = buildSystemPrompt({ opponent: "Garen", role: "top", dariusText: "", opponentText: "" });
+  assert.doesNotMatch(none, /darius_guide/);
 });

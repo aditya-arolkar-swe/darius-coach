@@ -7,6 +7,7 @@ import { PORT, MODEL } from "./config.js";
 import { getChampions, findChampion } from "./champions.js";
 import { getAbilities } from "./wiki.js";
 import { buildSystemPrompt } from "./prompt.js";
+import { loadGuide } from "./guide.js";
 import { parseChatRequest, parseSuggestionsRequest } from "./validation.js";
 import { detectProvider, streamChat, completeJson, describeError } from "./providers/index.js";
 import { buildSuggestionsPrompt, normalizeSuggestions, SuggestionsSchema, SUGGESTIONS_JSON_SCHEMA } from "./suggestions.js";
@@ -103,10 +104,11 @@ app.post("/api/chat", async (req, res) => {
   try {
     const champ = await findChampion(champion);
     if (!champ) return fail(res, 404, `Unknown champion "${champion}"`);
-    const [darius, opponent, entries] = await Promise.all([
+    const [darius, opponent, entries, guide] = await Promise.all([
       getAbilities("Darius"),
       getAbilities(champ.name),
       knowledge.findAll(),
+      loadGuide(),
     ]);
     system = buildSystemPrompt({
       opponent: champ.name,
@@ -114,6 +116,7 @@ app.post("/api/chat", async (req, res) => {
       dariusText: darius.text,
       opponentText: opponent.text,
       playbook: knowledgeToPrompt(entries),
+      guide,
     });
   } catch (err) {
     logError("chat context", err);

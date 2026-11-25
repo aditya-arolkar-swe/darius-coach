@@ -27,6 +27,7 @@ The coach is personal. It reads my **Playbook**: my own habits and preferences, 
 - **AI matchup coach** (Claude). Its prompt includes the exact ability text for Darius and the opponent, plus the Top/Jungle role. It only answers when you click Send.
 - **Coach-suggested follow-ups**: after each reply, Claude predicts the 3 questions you'll most likely ask next and shows them as one-click chips (they fill the input; you still press Send).
 - **Answer cache**: asking the exact same thing again (same matchup, role, playbook, patch and conversation) replays the saved answer instantly instead of spending tokens. Suggested questions are cached the same way.
+- **Private Darius guide**: if `data/darius-guide.md` exists, the coach uses it as its main strategy reference (starting items, core item, boots, item order by draft). The file is gitignored, so a paid guide never reaches this repo. Your playbook still wins on personal preferences.
 - **Playbook**: add, edit or delete your habits in the sidebar. They are saved to `data/knowledge.json` and sent to the coach with every message.
 
 ## Run it
@@ -43,7 +44,7 @@ pnpm start          # → http://localhost:3000
 | **A. Your Claude account (default)** | Your Claude Pro/Max subscription, through the `claude` CLI | Install [Claude Code](https://claude.com/claude-code) and run `claude` once to log in. No API key needed. |
 | **B. API key** | Pay-per-use billing on the Claude Console | `cp .env.example .env`, then set `ANTHROPIC_API_KEY=...` |
 
-When an API key is present, option B is used. Optional settings: `CHAT_PROVIDER=cli|api`, `CLAUDE_MODEL` (default `claude-opus-5-5`), `CLAUDE_EFFORT` (default `medium`), `PORT`, `PLAYBOOK_FILE`, `CACHE_DIR` (default `data/cache`; delete it to force a fresh download).
+When an API key is present, option B is used. Optional settings: `CHAT_PROVIDER=cli|api`, `CLAUDE_MODEL` (default `claude-opus-5-5`), `CLAUDE_EFFORT` (default `medium`), `PORT`, `PLAYBOOK_FILE`, `CACHE_DIR` (default `data/cache`; delete it to force a fresh download), `DARIUS_GUIDE_FILE` (default `data/darius-guide.md`).
 
 ## How it works
 
@@ -57,6 +58,7 @@ When an API key is present, option B is used. Optional settings: `CHAT_PROVIDER=
 | `server/tooltip.js` | Renders the wiki's `{{Tooltip/...}}` templates (allowlist only) for hover previews |
 | `public/embed/embed.js` | Plain-JS versions of the wiki's tooltip, tab, flip-text and skill-tab scripts |
 | `server/answerCache.js` | Saves coach answers and suggested questions to `data/cache/answers/`, keyed by a hash of the full prompt and conversation |
+| `server/guide.js` | Loads the private, gitignored Darius guide into the coach prompt |
 | `server/knowledge.js` | Playbook storage (JSON file) |
 | `server/prompt.js` | Coach system prompt: abilities + playbook + answer format |
 | `server/suggestions.js` | Prompt and validation for the coach's suggested next questions (structured output) |
