@@ -1,6 +1,7 @@
 import { createCombo } from "./combo.js";
 import { addBubble, clearMessages, streamReply } from "./chat.js";
 import { initPlaybook } from "./playbook.js";
+import { showMatchupNotes } from "./matchupNotes.js";
 
 const $ = (id) => document.getElementById(id);
 const abilitiesEl = $("abilities");
@@ -87,15 +88,40 @@ function showError(container, message) {
   container.replaceChildren(div);
 }
 
+const MY_TEAM_LABEL = "My team: ";
+
+/** First message template: the player fills in both teams, since advice depends on the draft. */
 function openingQuestion(champion, role) {
-  const where = role === "jungle" ? "in the jungle" : "in top lane";
-  return `How should I play Darius into ${champion} ${where}? What items should I build?`;
+  const early = role === "jungle" ? `the early game against ${champion}` : `the lane against ${champion}`;
+  return [
+    `Raider, using all the matchup knowledge in your context, help me play into ${champion}.`,
+    "",
+    MY_TEAM_LABEL,
+    "Enemy team: ",
+    "",
+    "1. Runes: which of my rune pages should I take?",
+    "2. Build: what items should I build, and in what order?",
+    `3. ${role === "jungle" ? "Early game" : "Lane"}: how should I play ${early}?`,
+    "4. Mid game: how should I play mid game?",
+    "5. Late game: what about late game?",
+  ].join("\n");
+}
+
+/** Grows the chat box to fit its text (CSS caps the height). */
+function fitChatInput() {
+  chatInput.style.height = "auto";
+  chatInput.style.height = `${chatInput.scrollHeight + 2}px`;
 }
 
 /** Puts text in the box for the user to send; never calls the AI itself. */
-function prefill(text) {
+function prefill(text, { caretAfter = "" } = {}) {
   chatInput.value = text;
-  if (!chatInput.disabled) chatInput.focus();
+  fitChatInput();
+  if (chatInput.disabled) return;
+  chatInput.focus();
+  const at = caretAfter ? text.indexOf(caretAfter) : -1;
+  const caret = at >= 0 ? at + caretAfter.length : text.length;
+  chatInput.setSelectionRange(caret, caret);
 }
 
 async function send(content) {
@@ -126,8 +152,8 @@ function resetChat() {
     addBubble("error", "Connect Claude first (see setup above).");
     return;
   }
-  addBubble("hint", `Matchup: Darius vs ${state.champion}. Click Send to get 3 quick tips.`);
-  prefill(openingQuestion(state.champion, state.role));
+  addBubble("hint", `Matchup: Darius vs ${state.champion}. Fill in both teams below, then Send.`);
+  prefill(openingQuestion(state.champion, state.role), { caretAfter: MY_TEAM_LABEL });
 }
 
 /** Shows the wiki's own Abilities section (wiki styling + hover tooltips) in an isolated frame. */
@@ -189,8 +215,10 @@ function wireChat() {
     const text = chatInput.value.trim();
     if (!text || chatInput.disabled) return;
     chatInput.value = "";
+    fitChatInput();
     send(text);
   });
+  chatInput.addEventListener("input", fitChatInput);
   chatInput.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
@@ -203,12 +231,42 @@ function wireChat() {
     r.addEventListener("change", () => {
       const before = state.champion && openingQuestion(state.champion, state.role);
       setState({ role: r.value });
-      if (state.champion && chatInput.value.trim() === before) prefill(openingQuestion(state.champion, state.role));
+      if (state.champion && chatInput.value === before) {
+        prefill(openingQuestion(state.champion, state.role), { caretAfter: MY_TEAM_LABEL });
+      }
     }),
   );
 }
 
+const CHAT_OPEN_KEY = "darius-coach:chat-open";
+
+/** Shows or hides the AI coach panel and remembers the choice in this browser. */
+function setChatOpen(open) {
+  $("chat-panel").hidden = !open;
+  $("layout").classList.toggle("chat-open", open);
+  $("chat-toggle").setAttribute("aria-expanded", String(open));
+  try {
+    localStorage.setItem(CHAT_OPEN_KEY, open ? "1" : "0");
+  } catch {
+    // Storage can be blocked (private window); the toggle still works for this visit.
+  }
+  if (open && !chatInput.disabled) chatInput.focus();
+}
+
+function wireChatToggle() {
+  let saved = null;
+  try {
+    saved = localStorage.getItem(CHAT_OPEN_KEY);
+  } catch {
+    saved = null;
+  }
+  setChatOpen(saved === "1");
+  $("chat-toggle").addEventListener("click", () => setChatOpen($("chat-panel").hidden));
+  $("chat-close").addEventListener("click", () => setChatOpen(false));
+}
+
 async function init() {
+  wireChatToggle();
   wireChat();
   initPlaybook();
   await checkStatus();
@@ -221,6 +279,7 @@ async function init() {
       onSelect: (champion) => {
         setState({ champion: champion.name });
         loadAbilities(champion);
+        showMatchupNotes({ container: $("advice"), champion: champion.name, isCurrent: () => state.champion === champion.name });
         resetChat();
       },
     });

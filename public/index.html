@@ -23,19 +23,26 @@
       <label><input type="radio" name="role" value="top" checked /> Top</label>
       <label><input type="radio" name="role" value="jungle" /> Jungle</label>
     </div>
+
+    <button type="button" id="chat-toggle" class="ghost-btn chat-toggle" aria-expanded="false" aria-controls="chat-panel">💬 AI coach</button>
   </header>
 
-  <main class="layout">
+  <main class="layout" id="layout">
+    <aside class="advice" id="advice" aria-label="Raider's advice">
+      <div class="empty">Pick an opponent to see Raider's advice for the matchup.</div>
+    </aside>
+
     <section class="abilities" id="abilities">
       <div class="empty">Pick an opponent to see their abilities, straight from the League of Legends Wiki.</div>
     </section>
 
-    <aside class="chat">
+    <aside class="chat" id="chat-panel" hidden>
       <div class="chat-head">
         <strong>Matchup coach</strong>
         <div class="chat-head-right">
           <button type="button" id="playbook-btn" class="ghost-btn" aria-expanded="false" aria-controls="playbook">📘 Playbook</button>
           <span id="provider-badge" class="badge">checking…</span>
+          <button type="button" id="chat-close" class="ghost-btn" aria-label="Close the AI coach">✕</button>
         </div>
       </div>
       <section id="playbook" class="playbook" hidden>

@@ -43,7 +43,14 @@ body { background: var(--bg); color: var(--text); display: flex; flex-direction:
 .role-toggle { display: flex; gap: 12px; color: var(--muted); }
 .role-toggle label { cursor: pointer; }
 
-.layout { flex: 1; display: grid; grid-template-columns: 1fr 440px; min-height: 0; }
+.layout { flex: 1; display: grid; grid-template-columns: 33% 1fr; min-height: 0; }
+.layout.chat-open { grid-template-columns: 33% 1fr 440px; }
+.chat[hidden] { display: none; }
+.chat-toggle { margin-left: auto; }
+.chat-toggle[aria-expanded="true"] { color: var(--gold); border-color: var(--gold); }
+
+.advice { overflow-y: auto; padding: 14px; border-right: 1px solid var(--border); background: var(--panel); min-height: 0; }
+.advice > .empty, .advice > .loading { padding: 10px 4px; }
 .abilities { position: relative; overflow: hidden; padding: 0; display: flex; flex-direction: column; }
 .abilities > .empty, .abilities > .loading, .abilities > .msg { margin: 16px 20px; }
 .wiki-frame { flex: 1; width: 100%; border: 0; background: #010a13; }
@@ -105,6 +112,24 @@ body { background: var(--bg); color: var(--text); display: flex; flex-direction:
   border: 1px solid #5a4c2e; border-radius: 999px; cursor: pointer;
 }
 .chip:hover { background: #241f14; }
+/* Card colors follow the matchup difficulty: --tone drives the outline, headings and labels. */
+.advice-card {
+  --tone: var(--gold); --tone-soft: #5a4c2e; --tone-bg: var(--panel-2);
+  padding: 12px 14px; border-radius: 8px; line-height: 1.5; font-size: 14px; overflow-wrap: anywhere;
+  background: var(--tone-bg); border: 1px solid var(--tone); box-shadow: inset 4px 0 0 var(--tone);
+}
+.advice-card.difficulty-easy { --tone: #6fcf7f; --tone-soft: #2f5e3a; --tone-bg: #131f19; }
+.advice-card.difficulty-skill { --tone: #e6c46a; --tone-soft: #6b5a2b; --tone-bg: #1f1c13; }
+.advice-card.difficulty-hard { --tone: #ff7a7a; --tone-soft: #6b2b2b; --tone-bg: #211416; }
+.advice-card.error { --tone: #6b2b2b; color: #ffb3b3; }
+.advice-card h3 { font-size: 15px; color: var(--tone); margin: 0 0 4px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.advice-card h4 { font-size: 13px; margin: 10px 0 4px; color: var(--tone); text-transform: uppercase; letter-spacing: .04em; }
+.notes-difficulty { font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; color: var(--tone); border: 1px solid var(--tone-soft); background: color-mix(in srgb, var(--tone) 14%, transparent); }
+.notes-option + .notes-option { border-top: 1px solid var(--tone-soft); margin-top: 8px; }
+.notes-fields { display: grid; grid-template-columns: max-content 1fr; gap: 4px 10px; margin: 0; }
+.notes-fields dt { color: var(--tone); font-weight: 600; }
+.notes-fields dd { margin: 0; white-space: pre-line; }
+.notes-empty { color: var(--muted); }
 .msg.error { background: #2a1414; border: 1px solid #6b2b2b; color: #ffb3b3; }
 .msg h1, .msg h2, .msg h3 { font-size: 15px; margin: 12px 0 4px; color: var(--gold); }
 .msg ul, .msg ol { padding-left: 20px; margin: 4px 0; }
@@ -119,7 +144,7 @@ body { background: var(--bg); color: var(--text); display: flex; flex-direction:
 .suggestions + .chat-form { border-top: 0; }
 .chat-form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--border); }
 .chat-form textarea {
-  flex: 1; resize: none; padding: 8px 10px; font: inherit; font-size: 14px; color: var(--text);
+  flex: 1; resize: none; max-height: 160px; overflow-y: auto; padding: 8px 10px; font: inherit; font-size: 14px; color: var(--text);
   background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px; outline: none;
 }
 .chat-form button {
@@ -132,6 +157,9 @@ body { background: var(--bg); color: var(--text); display: flex; flex-direction:
 .loading { color: var(--muted); padding: 24px 4px; }
 
 @media (max-width: 900px) {
-  .layout { grid-template-columns: 1fr; grid-template-rows: 1fr 50vh; }
+  .layout, .layout.chat-open { grid-template-columns: 1fr; grid-template-rows: auto; overflow-y: auto; }
+  .advice { border-right: 0; border-bottom: 1px solid var(--border); max-height: 45vh; }
+  .abilities { min-height: 60vh; }
+  .chat { min-height: 70vh; }
   .chat { border-left: 0; border-top: 1px solid var(--border); }
 }
