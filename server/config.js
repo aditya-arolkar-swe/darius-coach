@@ -19,6 +19,10 @@ export const CACHE_DIR = process.env.CACHE_DIR || fileURLToPath(new URL("../data
 /** A top player's Darius guide, used as the coach's main strategy reference. Private: gitignored. */
 export const GUIDE_FILE = process.env.DARIUS_GUIDE_FILE || fileURLToPath(new URL("../data/darius-guide.md", import.meta.url));
 
+/** The same player's per-matchup spreadsheet, exported as CSV. Private: gitignored. */
+export const MATCHUPS_FILE =
+  process.env.DARIUS_MATCHUPS_FILE || fileURLToPath(new URL("../data/darius-matchups.csv", import.meta.url));
+
 export const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 export const FETCH_TIMEOUT_MS = 15000;
 

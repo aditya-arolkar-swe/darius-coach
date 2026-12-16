@@ -40,12 +40,11 @@ test("buildSystemPrompt embeds both ability texts and the role", () => {
   const p = buildSystemPrompt({ opponent: "Garen", role: "jungle", dariusText: "DARIUS_Q", opponentText: "GAREN_Q" });
   assert.match(p, /<darius_abilities>\nDARIUS_Q\n<\/darius_abilities>/);
   assert.match(p, /champion="Garen">\nGAREN_Q/);
-  assert.match(p, /exactly 3 short, simple tips/);
-  assert.match(p, /Gank angles/);
+  assert.match(p, /Answer in five sections/);
+  assert.match(p, /in the jungle role: \*\*Early game\*\*/);
   assert.match(p, /Darius jungle/);
   const top = buildSystemPrompt({ opponent: "Garen", role: "top", dariusText: "", opponentText: "" });
   assert.match(top, /Darius top lane/);
-  assert.doesNotMatch(top, /Gank angles/);
 });
 
 test("toChampionList sorts and builds icon urls", () => {

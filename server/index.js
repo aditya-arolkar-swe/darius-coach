@@ -8,6 +8,7 @@ import { getChampions, findChampion } from "./champions.js";
 import { getAbilities } from "./wiki.js";
 import { buildSystemPrompt } from "./prompt.js";
 import { loadGuide } from "./guide.js";
+import { loadMatchup, matchupToPrompt } from "./matchups.js";
 import { parseChatRequest, parseSuggestionsRequest } from "./validation.js";
 import { detectProvider, streamChat, completeJson, describeError } from "./providers/index.js";
 import { buildSuggestionsPrompt, normalizeSuggestions, SuggestionsSchema, SUGGESTIONS_JSON_SCHEMA } from "./suggestions.js";
@@ -67,6 +68,18 @@ app.get("/api/champions", async (_req, res) => {
   }
 });
 
+/** The private matchup sheet's notes for one champion (null when the sheet has none). */
+app.get("/api/matchup/:name", async (req, res) => {
+  try {
+    const champ = await findChampion(req.params.name);
+    if (!champ) return fail(res, 404, `Unknown champion "${req.params.name}"`);
+    ok(res, { champion: champ.name, matchup: await loadMatchup(champ.name) });
+  } catch (err) {
+    logError(`matchup ${req.params.name}`, err);
+    fail(res, err.status ?? 500, err.message);
+  }
+});
+
 app.get("/embed/abilities/:name", async (req, res) => {
   res.set("Content-Security-Policy", EMBED_CSP);
   res.type("html");
@@ -104,11 +117,12 @@ app.post("/api/chat", async (req, res) => {
   try {
     const champ = await findChampion(champion);
     if (!champ) return fail(res, 404, `Unknown champion "${champion}"`);
-    const [darius, opponent, entries, guide] = await Promise.all([
+    const [darius, opponent, entries, guide, matchup] = await Promise.all([
       getAbilities("Darius"),
       getAbilities(champ.name),
       knowledge.findAll(),
       loadGuide(),
+      loadMatchup(champ.name),
     ]);
     system = buildSystemPrompt({
       opponent: champ.name,
@@ -117,6 +131,7 @@ app.post("/api/chat", async (req, res) => {
       opponentText: opponent.text,
       playbook: knowledgeToPrompt(entries),
       guide,
+      matchup: matchupToPrompt(matchup),
     });
   } catch (err) {
     logError("chat context", err);

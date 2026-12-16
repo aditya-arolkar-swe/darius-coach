@@ -68,7 +68,7 @@ test("guide is the main strategy reference, with the playbook taking precedence"
   assert.match(both, /<darius_guide>\nStridebreaker: I run in most cases when running Conqueror\.\n<\/darius_guide>/);
   assert.match(both, /Apply its reasoning to Garen/);
   assert.match(both, /follow the playbook/);
-  assert.match(both, /following the guide's itemization rules, and the player's playbook item preferences/);
+  assert.match(both, /Follow the guide's itemization rules for this draft type and the player's playbook item preferences\./);
   assert.ok(both.indexOf("<darius_guide>") < both.indexOf("<player_playbook>"));
 
   const guideOnly = buildSystemPrompt({ opponent: "Garen", role: "top", dariusText: "", opponentText: "", guide });
@@ -76,4 +76,33 @@ test("guide is the main strategy reference, with the playbook taking precedence"
 
   const none = buildSystemPrompt({ opponent: "Garen", role: "top", dariusText: "", opponentText: "" });
   assert.doesNotMatch(none, /darius_guide/);
+});
+
+test("the opponent's matchup notes sit after the guide, with build tip and guide wording updated", () => {
+  const base = { opponent: "Garen", role: "top", dariusText: "", opponentText: "", guide: "ITEMS" };
+  const withNotes = buildSystemPrompt({ ...base, matchup: "Difficulty: EASY\n\nOption 1\nRunes: Conqueror" });
+  assert.match(withNotes, /<matchup_notes champion="Garen">\nDifficulty: EASY\n\nOption 1\nRunes: Conqueror\n<\/matchup_notes>/);
+  assert.match(withNotes, /SS and "storm rush" = the Stormraider's Surge keystone/);
+  assert.match(withNotes, /notes for Garen from its per-matchup spreadsheet are included below/);
+  assert.match(withNotes, /itemization rules for this draft type, the matchup notes\./);
+  assert.ok(withNotes.indexOf("<darius_guide>") < withNotes.indexOf("<matchup_notes"));
+
+  const without = buildSystemPrompt(base);
+  assert.doesNotMatch(without, /matchup_notes/);
+  assert.match(without, /spreadsheet has no notes for Garen/);
+});
+
+test("Raider answers the first message in five sections using both teams", () => {
+  const prompt = buildSystemPrompt({ opponent: "Garen", role: "top", dariusText: "", opponentText: "" });
+  assert.match(prompt, /^You are Raider, a Challenger Darius player and the player's personal coach/);
+  assert.match(prompt, /lists the player's team and the enemy team/);
+  assert.match(prompt, /lane opponent is Garen/);
+  assert.match(prompt, /If a team is missing or blank, don't guess its picks/);
+  for (const heading of ["Runes", "Build", "Lane", "Mid game", "Late game"]) {
+    assert.match(prompt, new RegExp(`\\*\\*${heading}\\*\\*`));
+  }
+  assert.match(prompt, /only the exact rune page name/);
+  assert.match(prompt, /only a numbered list of item names in build order/);
+  assert.doesNotMatch(prompt, /exactly 3/);
+  assert.doesNotMatch(prompt, /Follow the guide/, "no guide -> no guide rule");
 });
